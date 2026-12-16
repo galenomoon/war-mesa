@@ -8,7 +8,7 @@ const REGULAR_PHASES: { phase: TurnPhase; label: string }[] = [
 
 const FIRST_ROUND_PHASES: { phase: TurnPhase; label: string }[] = [
   { phase: 'reinforce', label: 'Reforçar' },
-  { phase: 'finish', label: 'Passar a vez' },
+  { phase: 'finish', label: 'Posicionar' },
 ]
 
 type PhaseTrackerProps = { state: RoomState; className?: string }

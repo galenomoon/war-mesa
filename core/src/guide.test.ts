@@ -36,9 +36,9 @@ describe('guia da partida', () => {
     expect(describeGuide(threePlayers).steps[0]).not.toMatch(/Neutro/)
   })
 
-  it('na 1ª rodada só reforça e passa a vez', () => {
+  it('na 1ª rodada só reforça e posiciona', () => {
     expect(describeGuide(reduceRoomEvents([...joins, start, setup]))).toEqual({ headline: 'Ana recebe reforços', hint: '1ª rodada: ninguém ataca', steps: [] })
-    expect(describeGuide(reduceRoomEvents([...joins, start, setup, reinforce('r1', 'ana')])).headline).toBe('Ana passa a vez')
+    expect(describeGuide(reduceRoomEvents([...joins, start, setup, reinforce('r1', 'ana')])).headline).toBe('Ana posiciona os exércitos')
   })
 
   it('a partir da 2ª rodada: reforça, ataca e remaneja', () => {

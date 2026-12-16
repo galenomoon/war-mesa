@@ -9,7 +9,7 @@ const REGULAR_STEPS: { phase: TurnPhase; label: string }[] = [
 
 const FIRST_ROUND_STEPS: { phase: TurnPhase; label: string }[] = [
   { phase: 'reinforce', label: 'Reforçar' },
-  { phase: 'finish', label: 'Passar a vez' },
+  { phase: 'finish', label: 'Posicionar' },
 ]
 
 export function TvTurnStrip({ state }: { state: RoomState }) {

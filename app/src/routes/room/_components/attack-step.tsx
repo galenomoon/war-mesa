@@ -74,7 +74,7 @@ export function AttackStep({ roomCode, state, playerId }: AttackStepProps) {
             <Skull size={22} />
           </button>
           <ActionButton tone="quiet" className="min-h-16 flex-1 text-xl" disabled={animating} onClick={handleFinishAttacks}>
-            Terminar ataques <ArrowRight size={22} />
+            Terminei de atacar <ArrowRight size={22} />
           </ActionButton>
         </div>
       }

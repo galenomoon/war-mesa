@@ -42,5 +42,5 @@ export function describeGuide(state: RoomState): Guide {
   if (state.turnPhase === 'regroup') {
     return { headline: `${playerName} remaneja`, hint: state.conqueredThisTurn ? 'Conquistou: pega 1 carta' : null, steps: [] }
   }
-  return { headline: `${playerName} passa a vez`, hint: '1ª rodada: ninguém ataca', steps: [] }
+  return { headline: `${playerName} posiciona os exércitos`, hint: '1ª rodada: ninguém ataca', steps: [] }
 }

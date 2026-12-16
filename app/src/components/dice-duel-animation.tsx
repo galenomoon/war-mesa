@@ -1,4 +1,4 @@
-import { explainDiceDuel, pairBattleDice, type BattleRound } from '@war-mesa/core'
+import { pairBattleDice, type BattleRound } from '@war-mesa/core'
 import { DICE_ANIMATION_TIMING, type DiceAnimationPace } from '../constants/dice-animation-timing'
 import { useDiceDuelTimeline } from '../hooks/use-dice-duel-timeline'
 import { useShufflingFaces } from '../hooks/use-shuffling-faces'
@@ -13,7 +13,6 @@ type DiceDuelAnimationProps = {
 }
 
 const DIE_SIZE_CLASSES = { tv: 'size-[min(8vw,13vh)]', phone: 'size-14' }
-const EXPLANATION_CLASSES = { tv: 'text-[min(1.5vw,2.67vh)]', phone: 'text-sm' }
 
 export function DiceDuelAnimation({ round, pace, size, onFinished }: DiceDuelAnimationProps) {
   const duels = pairBattleDice(round)
@@ -57,14 +56,6 @@ export function DiceDuelAnimation({ round, pace, size, onFinished }: DiceDuelAni
           ]
         })}
       </div>
-      <ul className={`flex min-h-[3lh] flex-col items-center text-ink-muted ${EXPLANATION_CLASSES[size]}`}>
-        {duels.slice(0, timeline.revealedDuels).map((duel, index) => (
-          <li key={index} className="animate-rise-in">{explainDiceDuel(duel)}</li>
-        ))}
-        {timeline.finished && round.attackerDice.length !== round.defenderDice.length && (
-          <li className="animate-rise-in text-ink-faint">O dado sem par não conta.</li>
-        )}
-      </ul>
     </div>
   )
 }

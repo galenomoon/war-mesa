@@ -1,7 +1,8 @@
-import { calculateMaxArmiesToMove, type BattleOutcome, type RoomPlayer } from '@war-mesa/core'
+import { type BattleOutcome, type RoomPlayer } from '@war-mesa/core'
 import { useState } from 'react'
 import { ARMY_TEXT_CLASSES } from '../constants/army-color-classes'
 import { calculateArmiesAfterRounds, splitBattleRounds } from '../utils/split-battle-rounds'
+import { BattleResultBanner } from './battle-result-banner'
 import { DiceDuelAnimation } from './dice-duel-animation'
 
 type BattleSequenceProps = {
@@ -15,12 +16,6 @@ type BattleSequenceProps = {
 const NAME_CLASSES = { tv: 'text-[min(3.6vw,6.41vh)]', phone: 'text-2xl' }
 const ARMY_CLASSES = { tv: 'text-[min(2.4vw,4.27vh)]', phone: 'text-lg' }
 const NOTE_CLASSES = { tv: 'text-[min(1.5vw,2.67vh)]', phone: 'text-sm' }
-const BANNER_CLASSES = { tv: 'px-[2vw] py-[1vh] text-[min(3vw,5.34vh)]', phone: 'px-4 py-2 text-xl' }
-
-function describeArmiesToMove(maxArmies: number) {
-  if (maxArmies === 1) return 'mova 1 exército para lá'
-  return `mova de 1 a ${maxArmies} exércitos para lá`
-}
 
 export function BattleSequence({ outcome, attacker, defender, size, onFinished }: BattleSequenceProps) {
   const { skippedRounds, animatedRounds, skippedAttackerLosses, skippedDefenderLosses } = splitBattleRounds(outcome)
@@ -69,16 +64,7 @@ export function BattleSequence({ outcome, attacker, defender, size, onFinished }
         onFinished={handleRoundFinished}
       />
 
-      {finished && outcome.conquered && (
-        <p className={`animate-rise-in rounded-2xl bg-brass text-center font-display font-bold text-on-brass uppercase ${BANNER_CLASSES[size]}`}>
-          Território conquistado: {describeArmiesToMove(calculateMaxArmiesToMove(outcome))}
-        </p>
-      )}
-      {finished && !outcome.conquered && outcome.attackerArmiesAfter < 2 && (
-        <p className={`animate-rise-in text-center font-display text-ink-muted uppercase ${ARMY_CLASSES[size]}`}>
-          A defesa resistiu: o ataque ficou com 1 exército e não pode continuar
-        </p>
-      )}
+      {finished && <BattleResultBanner outcome={outcome} attacker={attacker} defender={defender} size={size} />}
     </div>
   )
 }

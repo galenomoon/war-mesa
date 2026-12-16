@@ -17,9 +17,9 @@ export function RegroupStep({ roomCode, state, playerId }: RegroupStepProps) {
 
   return (
     <StepShell
-      title={firstRound ? 'Pronto' : 'Remanejar'}
+      title={firstRound ? 'Posicione os exércitos' : 'Remanejar'}
       hint={firstRound ? '1ª rodada: ninguém ataca' : null}
-      footer={<ActionButton className="min-h-16 text-2xl" onClick={handleEndTurn}>Passar a vez</ActionButton>}
+      footer={<ActionButton className="min-h-16 text-2xl" onClick={handleEndTurn}>{firstRound ? 'Terminei de posicionar' : 'Terminei de remanejar'}</ActionButton>}
     >
       {!firstRound && (
         <div className="flex items-center gap-4 rounded-2xl bg-panel p-5">
