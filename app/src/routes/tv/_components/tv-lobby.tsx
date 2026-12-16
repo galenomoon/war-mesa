@@ -1,11 +1,12 @@
 import { MIN_PLAYERS, type RoomState } from '@war-mesa/core'
 import { ArmyChip } from '../../../components/army-chip'
 import { QrCodeImage } from '../../../components/qr-code-image'
+import { readPublicWebOrigin } from '../../../services/read-public-web-origin'
 
 type TvLobbyProps = { roomCode: string; state: RoomState }
 
 export function TvLobby({ roomCode, state }: TvLobbyProps) {
-  const joinUrl = `${window.location.origin}/sala/${roomCode}`
+  const joinUrl = `${readPublicWebOrigin()}/sala/${roomCode}`
   return (
     <main className="grid h-dvh grid-cols-[auto_1fr] items-center gap-[6vw] px-[8vw]">
       <div className="flex flex-col items-center gap-[2vh]">

@@ -1,3 +1,4 @@
 import { registerSW } from 'virtual:pwa-register'
+import { isNativeShell } from './utils/is-native-shell'
 
-registerSW({ immediate: true })
+if (!isNativeShell()) registerSW({ immediate: true })

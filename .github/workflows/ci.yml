@@ -1,0 +1,154 @@
+name: ci
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, typecheck, testes e build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: warmesa
+          POSTGRES_PASSWORD: warmesa
+          POSTGRES_DB: war_mesa_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U warmesa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://warmesa:warmesa@localhost:5432/war_mesa_test
+      REQUIRE_DATABASE_TESTS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+        working-directory: api
+      - name: Aplicar as migrações no banco de teste
+        run: npx prisma migrate deploy
+        working-directory: api
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:app
+
+  android-apk:
+    name: APK de release
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VITE_API_BASE_URL: ${{ vars.API_ORIGIN }}
+      EXPECTED_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+      ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/release.keystore
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      APP_VERSION_CODE: ${{ github.run_number }}
+      APP_VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Conferir a configuração de release
+        run: |
+          test -n "$VITE_API_BASE_URL" || (echo "Defina a variável API_ORIGIN do repositório" && exit 1)
+          test -n "$EXPECTED_CERT_SHA256" || (echo "Falta a variável ANDROID_CERT_SHA256" && exit 1)
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Falta o secret ANDROID_KEYSTORE_PASSWORD" && exit 1)
+      - name: Restaurar a chave de assinatura
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+      - name: Compilar o app web para o APK
+        run: npm run build -w app
+      - name: Gerar o projeto Android (ícones, splash, versão, assinatura)
+        run: npm run android:prepare -w app
+      - name: Compilar o APK
+        working-directory: app/android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Conferir a impressão digital da chave
+        run: |
+          apk=app/android/app/build/outputs/apk/release/app-release.apk
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          actual=$("$apksigner" verify --print-certs "$apk" | awk '/certificate SHA-256 digest/ {print $NF; exit}')
+          if [ "$actual" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "A chave que assinou o APK ($actual) não é a chave fixa do app ($EXPECTED_CERT_SHA256)."
+            echo "Um APK com outra chave não instala por cima e reinstalar apaga os dados do app."
+            exit 1
+          fi
+          cp "$apk" "$RUNNER_TEMP/app-release.apk"
+      - name: Liberar espaço em disco para o emulador
+        run: |
+          rm -rf app/android/app/build app/android/build app/android/.gradle
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/local/lib/android/sdk/ndk
+      - name: Habilitar KVM para o emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Abrir o APK de release num emulador e falhar se crashar
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: ./scripts/smoke-test-apk.sh "$RUNNER_TEMP/app-release.apk"
+      - name: Publicar na Release do GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="war-mesa-1.0.${GITHUB_RUN_NUMBER}.apk"
+          cp "$RUNNER_TEMP/app-release.apk" "$apk"
+          gh release create "build-${GITHUB_RUN_NUMBER}" "$apk" \
+            --title "War Mesa 1.0.${GITHUB_RUN_NUMBER}" \
+            --notes "APK gerado do commit ${GITHUB_SHA::7}: $(git log -1 --pretty=%s)." \
+            --latest
+      - name: Publicar no repositório público de releases
+        env:
+          RELEASES_DEPLOY_KEY: ${{ secrets.RELEASES_DEPLOY_KEY }}
+        run: |
+          if [ -z "$RELEASES_DEPLOY_KEY" ]; then
+            echo "::warning::Sem RELEASES_DEPLOY_KEY: APK não publicado em galenomoon/war-mesa-releases"
+            exit 0
+          fi
+          key_path="$RUNNER_TEMP/releases_key"
+          printf '%s\n' "$RELEASES_DEPLOY_KEY" > "$key_path"
+          chmod 600 "$key_path"
+          export GIT_SSH_COMMAND="ssh -i $key_path -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          outgoing="$RUNNER_TEMP/outgoing"
+          git clone -q --depth 1 --branch main git@github.com:galenomoon/war-mesa-releases.git "$outgoing"
+          cp "$RUNNER_TEMP/app-release.apk" "$outgoing/war-mesa.apk"
+          cp app/assets/icon-only.png "$outgoing/icon.png"
+          printf '%s\n' "$GITHUB_RUN_NUMBER" > "$outgoing/BUILD"
+          cd "$outgoing"
+          git checkout -q --orphan incoming
+          git add -A
+          git -c user.name="war-mesa-ci" -c user.email="ci@war-mesa.invalid" commit -qm "build ${GITHUB_RUN_NUMBER}"
+          git push -q --force origin incoming
