@@ -7,7 +7,7 @@ import { TvVictoryStage } from './tv-victory-stage'
 
 const GUIDE_STAGE_ENTRY_KINDS = ['turn', 'setup', 'attacks-finished']
 
-export function isShowingGuideStage(state: RoomState) {
+function isShowingGuideStage(state: RoomState) {
   const latestEntry = state.feed.at(-1)
   return !state.setupCompleted || !latestEntry || GUIDE_STAGE_ENTRY_KINDS.includes(latestEntry.kind)
 }

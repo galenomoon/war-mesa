@@ -2,14 +2,13 @@ import {
   calculateConquestProbability,
   countAttackerDice,
   countDefenderDice,
-  explainRejectedEvent,
   fightBattle,
   findPlayerById,
   type BattleMode,
   type BattleOutcome,
   type RoomState,
 } from '@war-mesa/core'
-import { Dices, FastForward } from 'lucide-react'
+import { ArrowRight, Dices, FastForward, Skull } from 'lucide-react'
 import { useState } from 'react'
 import { ActionButton } from '../../../components/action-button'
 import { BattleSequence } from '../../../components/battle-sequence'
@@ -18,13 +17,16 @@ import { ARMY_BACKGROUND_CLASSES } from '../../../constants/army-color-classes'
 import { queueRoomEvent } from '../../../sync/queue-room-event'
 import { formatPercentage } from '../../../utils/format-percentage'
 import { vibrateBriefly } from '../../../utils/vibrate-briefly'
+import { EliminatePlayerDialog } from './eliminate-player-dialog'
+import { StepShell } from './step-shell'
 import { INITIAL_ATTACKER_ARMIES, INITIAL_DEFENDER_ARMIES, MAX_ARMIES_PER_TERRITORY } from '../_constants/battle-limits'
 
-type BattlePanelProps = { roomCode: string; state: RoomState; playerId: string; isMyTurn: boolean }
+type AttackStepProps = { roomCode: string; state: RoomState; playerId: string }
 
 type LastBattle = { id: number; defenderPlayerId: string; outcome: BattleOutcome }
 
-export function BattlePanel({ roomCode, state, playerId }: BattlePanelProps) {
+export function AttackStep({ roomCode, state, playerId }: AttackStepProps) {
+  const [eliminating, setEliminating] = useState(false)
   const opponents = state.players.filter((player) => player.id !== playerId && !player.eliminatedByPlayerId)
   const [defenderPlayerId, setDefenderPlayerId] = useState<string | null>(null)
   const [attackerArmies, setAttackerArmies] = useState(INITIAL_ATTACKER_ARMIES)
@@ -32,8 +34,7 @@ export function BattlePanel({ roomCode, state, playerId }: BattlePanelProps) {
   const [lastBattle, setLastBattle] = useState<LastBattle | null>(null)
   const [animating, setAnimating] = useState(false)
   const selectedDefender = opponents.find((player) => player.id === defenderPlayerId) ?? null
-  const phaseRejection = explainRejectedEvent(state, { id: 'probe', type: 'attacks-finished', playerId })
-  const canAttack = !phaseRejection && Boolean(selectedDefender) && attackerArmies >= 2 && !animating
+  const canAttack = Boolean(selectedDefender) && attackerArmies >= 2 && !animating
 
   async function handleBattle(mode: BattleMode) {
     if (!selectedDefender) return
@@ -58,12 +59,29 @@ export function BattlePanel({ roomCode, state, playerId }: BattlePanelProps) {
     setLastBattle(null)
   }
 
+  async function handleFinishAttacks() {
+    vibrateBriefly()
+    await queueRoomEvent(roomCode, { type: 'attacks-finished', playerId })
+  }
+
   return (
-    <section className="flex flex-col gap-5">
-      {phaseRejection && <p className="rounded-xl bg-panel px-4 py-3 text-sm text-ink-muted">{phaseRejection}</p>}
+    <StepShell
+      title="Atacar"
+      hint="Opcional"
+      footer={
+        <div className="flex gap-2">
+          <button type="button" aria-label="Eliminei um jogador" onClick={() => setEliminating(true)} className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-panel-raised">
+            <Skull size={22} />
+          </button>
+          <ActionButton tone="quiet" className="min-h-16 flex-1 text-xl" disabled={animating} onClick={handleFinishAttacks}>
+            Terminar ataques <ArrowRight size={22} />
+          </ActionButton>
+        </div>
+      }
+    >
 
       <div className="flex flex-col gap-2">
-        <span className="text-xs font-medium tracking-wide text-ink-muted uppercase">Atacar quem?</span>
+        <span className="text-xs font-medium tracking-wide text-ink-muted uppercase">Quem?</span>
         <div className="flex flex-wrap gap-2">
           {opponents.map((opponent) => (
             <button
@@ -81,14 +99,17 @@ export function BattlePanel({ roomCode, state, playerId }: BattlePanelProps) {
 
       <div className="grid grid-cols-2 gap-4">
         <NumberStepper label="Seu território" value={attackerArmies} min={1} max={MAX_ARMIES_PER_TERRITORY} onChange={setAttackerArmies} />
-        <NumberStepper label="Território dele" value={defenderArmies} min={1} max={MAX_ARMIES_PER_TERRITORY} onChange={setDefenderArmies} />
+        <NumberStepper label="Alvo" value={defenderArmies} min={1} max={MAX_ARMIES_PER_TERRITORY} onChange={setDefenderArmies} />
       </div>
 
       <p className="text-sm text-ink-muted">
-        {attackerArmies < 2
-          ? 'Com 1 exército não dá para atacar: ele precisa ficar no território.'
-          : `${countAttackerDice(attackerArmies)} dado(s) de ataque contra ${countDefenderDice(defenderArmies)} de defesa. Chance de conquistar indo até o fim: `}
-        {attackerArmies >= 2 && <strong className="text-brass">{formatPercentage(calculateConquestProbability(attackerArmies, defenderArmies))}</strong>}
+        {attackerArmies < 2 ? (
+          'Precisa de 2 ou mais para atacar'
+        ) : (
+          <>
+            {countAttackerDice(attackerArmies)} × {countDefenderDice(defenderArmies)} dados · chance <strong className="text-brass">{formatPercentage(calculateConquestProbability(attackerArmies, defenderArmies))}</strong>
+          </>
+        )}
       </p>
 
       <div className="grid grid-cols-2 gap-3">
@@ -112,6 +133,7 @@ export function BattlePanel({ roomCode, state, playerId }: BattlePanelProps) {
           />
         </div>
       )}
-    </section>
+      {eliminating && <EliminatePlayerDialog roomCode={roomCode} state={state} playerId={playerId} onClose={() => setEliminating(false)} />}
+    </StepShell>
   )
 }

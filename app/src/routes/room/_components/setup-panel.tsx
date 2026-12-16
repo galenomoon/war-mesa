@@ -10,6 +10,7 @@ export function SetupPanel({ roomCode, state, playerId, objectiveId }: SetupPane
   return (
     <main className="mx-auto flex max-w-md flex-col gap-6 p-6 pt-[max(env(safe-area-inset-top),24px)]">
       <h1 className="font-display text-3xl font-bold uppercase">{guide.headline}</h1>
+      {guide.hint && <p className="text-sm text-brass">{guide.hint}</p>}
       <ol className="flex flex-col gap-3">
         {guide.steps.map((step, index) => (
           <li key={step} className="flex gap-3 rounded-xl bg-panel p-3 text-sm">
@@ -20,7 +21,6 @@ export function SetupPanel({ roomCode, state, playerId, objectiveId }: SetupPane
       </ol>
       <ObjectivePanel roomCode={roomCode} state={state} playerId={playerId} objectiveId={objectiveId} />
       <ActionButton onClick={() => queueRoomEvent(roomCode, { type: 'setup-completed', playerId })}>Tabuleiro pronto</ActionButton>
-      {guide.tip && <p className="text-center text-xs text-ink-muted">{guide.tip}</p>}
     </main>
   )
 }
