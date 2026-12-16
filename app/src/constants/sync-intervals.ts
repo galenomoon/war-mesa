@@ -1,0 +1,2 @@
+export const TV_SYNC_INTERVAL_MS = 1000
+export const PHONE_SYNC_INTERVAL_MS = 1500

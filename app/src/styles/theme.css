@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-500.css";
+@import "@fontsource/barlow-condensed/latin-700.css";
+
+@theme {
+  --color-ground: #0e1114;
+  --color-panel: #161b20;
+  --color-panel-raised: #1e252c;
+  --color-panel-active: #28313a;
+  --color-line: #2c353e;
+  --color-ink: #e9e4d8;
+  --color-ink-muted: #a8a294;
+  --color-ink-faint: #6b6a63;
+  --color-brass: #f2b134;
+  --color-on-brass: #1a1406;
+  --color-alert: #ef5b4f;
+  --color-ok: #6fcf86;
+  --color-attack-die: #d94841;
+  --color-defense-die: #f2c230;
+  --color-pip-attack: #fff6ee;
+  --color-pip-defense: #2a2005;
+  --color-army-blue: #3d7be0;
+  --color-army-yellow: #f2c230;
+  --color-army-red: #d94841;
+  --color-army-black: #3a3a3a;
+  --color-army-white: #f4f1ea;
+  --color-army-green: #3f9e5a;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Barlow Condensed", "Inter", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  background: var(--color-ground);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+@keyframes die-shake {
+  0% { transform: rotate(0deg) translateY(0); }
+  25% { transform: rotate(-14deg) translateY(-6%); }
+  50% { transform: rotate(10deg) translateY(4%); }
+  75% { transform: rotate(-6deg) translateY(-3%); }
+  100% { transform: rotate(0deg) translateY(0); }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse-ring {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brass) 55%, transparent); }
+  50% { box-shadow: 0 0 0 10px transparent; }
+}
+
+.animate-die-shake { animation: die-shake 0.18s linear infinite; }
+.animate-rise-in { animation: rise-in 0.35s ease-out both; }
+.animate-pulse-ring { animation: pulse-ring 1.8s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-die-shake, .animate-rise-in, .animate-pulse-ring { animation: none; }
+}

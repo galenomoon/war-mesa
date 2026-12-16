@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+.next
+.env
+.env.local
+api/public
+api/app/generated
+*.tsbuildinfo
+.DS_Store
+.vercel

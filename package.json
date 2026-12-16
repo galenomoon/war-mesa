@@ -1,0 +1,21 @@
+{
+  "name": "war-mesa",
+  "private": true,
+  "workspaces": [
+    "core",
+    "app",
+    "api"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,app -c blue,magenta \"npm run dev -w api\" \"npm run dev -w app\"",
+    "build:app": "npm run build -w app",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "concurrently": "^10.1.0",
+    "vitest": "^5.1.2"
+  }
+}

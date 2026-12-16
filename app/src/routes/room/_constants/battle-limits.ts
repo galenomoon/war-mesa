@@ -1,0 +1,3 @@
+export const MAX_ARMIES_PER_TERRITORY = 99
+export const INITIAL_ATTACKER_ARMIES = 4
+export const INITIAL_DEFENDER_ARMIES = 2
