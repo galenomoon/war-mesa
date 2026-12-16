@@ -24,7 +24,7 @@ export function RegroupStep({ roomCode, state, playerId }: RegroupStepProps) {
       {!firstRound && (
         <div className="flex items-center gap-4 rounded-2xl bg-panel p-5">
           <ArrowLeftRight size={36} className="shrink-0 text-ink-muted" />
-          <p className="text-lg">Mova exércitos entre seus territórios vizinhos. Deixe pelo menos 1 em cada.</p>
+          <p className="text-lg">Mova exércitos entre seus territórios vizinhos. Deixe 1 em cada. Cada exército só se move 1 vez por rodada.</p>
         </div>
       )}
       {state.conqueredThisTurn && (

@@ -15,13 +15,14 @@ const ARMY_COLOR_PLURALS: Record<PlayerColor, string> = {
 
 function describeSetupGuide(state: RoomState): Guide {
   const neutral = state.players.find((player) => player.isNeutral)
+  const dealerName = state.dealerPlayerId ? findPlayerById(state, state.dealerPlayerId)!.name : 'Quem tirar o maior dado'
   return {
     headline: 'Montem o tabuleiro',
     hint: neutral ? `O Neutro joga com os exércitos ${ARMY_COLOR_PLURALS[neutral.color]} e nunca ataca.` : null,
     steps: [
-      neutral ? 'Distribuam as cartas de território em 3 montes (vocês e o Neutro), sem os coringas' : 'Distribuam as cartas de território, sem os coringas',
+      `${dealerName} embaralha as cartas de território, sem os coringas, e dá 1 por vez${neutral ? ' (o Neutro também recebe)' : ''}, começando pela esquerda`,
       '1 exército em cada território das suas cartas',
-      'Cartas de volta ao monte, com os coringas',
+      `${dealerName} junta as cartas com os coringas, embaralha e deixa o monte virado para baixo`,
     ],
   }
 }
@@ -40,7 +41,7 @@ export function describeGuide(state: RoomState): Guide {
   }
   if (state.turnPhase === 'attack') return { headline: `${playerName} ataca`, hint: 'Ataque é opcional', steps: [] }
   if (state.turnPhase === 'regroup') {
-    return { headline: `${playerName} remaneja`, hint: state.conqueredThisTurn ? 'Conquistou: pega 1 carta' : null, steps: [] }
+    return { headline: `${playerName} remaneja`, hint: state.conqueredThisTurn ? 'Conquistou: pega 1 carta' : 'Só entre vizinhos, cada exército 1 vez', steps: [] }
   }
   return { headline: `${playerName} posiciona os exércitos`, hint: '1ª rodada: ninguém ataca', steps: [] }
 }

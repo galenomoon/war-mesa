@@ -24,8 +24,15 @@ describe('objetivos', () => {
   })
 
   it('distribui objetivos diferentes para cada jogador', () => {
-    const dealt = dealObjectives(['a', 'b', 'c'], Math.random)
+    const dealt = dealObjectives(['a', 'b', 'c'], ['red', 'blue', 'green'], Math.random)
     expect(new Set(dealt.values()).size).toBe(3)
+  })
+
+  it('tira do sorteio os objetivos de destruir cores que não estão no jogo', () => {
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      const dealt = [...dealObjectives(['a', 'b', 'c'], ['red', 'blue', 'green'], Math.random).values()]
+      expect(dealt.filter((id) => ['destroy-yellow', 'destroy-black', 'destroy-white'].includes(id))).toEqual([])
+    }
   })
 
   it('embaralha sem perder itens', () => {

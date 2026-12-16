@@ -1,3 +1,4 @@
+import type { DealerRoll } from './roll-for-dealer'
 import type { BattleOutcome } from './fight-battle'
 import type { ContinentId, PlayerColor } from './war-rules'
 
@@ -5,7 +6,7 @@ export type CardTrade = { ownedCardTerritories: number }
 
 export type RoomEventBody =
   | { type: 'player-joined'; playerId: string; name: string; color: PlayerColor }
-  | { type: 'game-started'; turnOrder: string[] }
+  | { type: 'game-started'; turnOrder: string[]; dealerRolls?: DealerRoll[][] }
   | { type: 'setup-completed'; playerId: string }
   | { type: 'battle-fought'; playerId: string; defenderPlayerId: string; outcome: BattleOutcome }
   | {

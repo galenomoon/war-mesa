@@ -30,7 +30,7 @@ describe('guia da partida', () => {
     const guide = describeGuide(reduceRoomEvents([...joins, start]))
     expect(guide.headline).toBe('Montem o tabuleiro')
     expect(guide.hint).toBe('O Neutro joga com os exércitos amarelos e nunca ataca.')
-    expect(guide.steps[0]).toMatch(/3 montes/)
+    expect(guide.steps[0]).toMatch(/o Neutro também recebe/)
     const threePlayers = reduceRoomEvents([...joins, { id: 'j3', type: 'player-joined', playerId: 'caio', name: 'Caio', color: 'green' }, { ...start, turnOrder: ['ana', 'bia', 'caio'] }])
     expect(describeGuide(threePlayers).hint).toBeNull()
     expect(describeGuide(threePlayers).steps[0]).not.toMatch(/Neutro/)
@@ -45,7 +45,7 @@ describe('guia da partida', () => {
     expect(describeGuide(reduceRoomEvents(secondRound)).hint).toBe('Troca de cartas vale 4')
     expect(describeGuide(reduceRoomEvents([...secondRound, reinforce('r3', 'ana')])).headline).toBe('Ana ataca')
     const finished: RoomEvent = { id: 'f', type: 'attacks-finished', playerId: 'ana' }
-    expect(describeGuide(reduceRoomEvents([...secondRound, reinforce('r3', 'ana'), finished]))).toEqual({ headline: 'Ana remaneja', hint: null, steps: [] })
+    expect(describeGuide(reduceRoomEvents([...secondRound, reinforce('r3', 'ana'), finished]))).toEqual({ headline: 'Ana remaneja', hint: 'Só entre vizinhos, cada exército 1 vez', steps: [] })
     const conquest: RoomEvent = {
       id: 'b',
       type: 'battle-fought',

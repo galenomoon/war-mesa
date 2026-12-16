@@ -1,21 +1,13 @@
 import { findPlayerById, type FeedEntry, type RoomState } from '@war-mesa/core'
 import { ARMY_TEXT_CLASSES } from '../../../constants/army-color-classes'
+import { listReinforcementPlacements } from '../../../utils/list-reinforcement-placements'
 
 type TvReinforcementStageProps = { state: RoomState; entry: Extract<FeedEntry, { kind: 'reinforcements' }> }
 
 export function TvReinforcementStage({ state, entry }: TvReinforcementStageProps) {
   const player = findPlayerById(state, entry.playerId)!
   const { breakdown } = entry
-  const lines = [
-    { label: `${breakdown.territoryCount} territórios`, armies: breakdown.territoryArmies, where: 'onde quiser' },
-    ...breakdown.continentBonuses.map((bonus) => ({ label: bonus.name, armies: bonus.armies, where: `só na ${bonus.name}` })),
-    ...(breakdown.cardTrade
-      ? [{ label: `${breakdown.cardTrade.tradeNumber}ª troca de cartas`, armies: breakdown.cardTrade.armies, where: 'onde quiser' }]
-      : []),
-    ...(breakdown.cardTrade && breakdown.cardTrade.ownedCardTerritoryArmies > 0
-      ? [{ label: 'Cartas com território seu', armies: breakdown.cardTrade.ownedCardTerritoryArmies, where: 'nos territórios das cartas' }]
-      : []),
-  ]
+  const lines = listReinforcementPlacements(breakdown)
   return (
     <div key={entry.eventId} className="animate-rise-in flex h-full items-center justify-center gap-[6vw]">
       <div className="flex flex-col items-center">

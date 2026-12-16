@@ -1,3 +1,4 @@
+import { findDealerPlayerId, type DealerRoll } from './roll-for-dealer'
 import { calculateCardTradeArmies, calculateOwnedCardTerritoryArmies } from './calculate-card-trade-armies'
 import { calculateReinforcements } from './calculate-reinforcements'
 import type { BattleOutcome } from './fight-battle'
@@ -38,6 +39,8 @@ export type RoomState = {
   currentPlayerId: string | null
   round: number
   setupCompleted: boolean
+  dealerRolls: DealerRoll[][]
+  dealerPlayerId: string | null
   turnPhase: TurnPhase
   conqueredThisTurn: boolean
   cardTradeCount: number
@@ -52,6 +55,8 @@ export const INITIAL_ROOM_STATE: RoomState = {
   currentPlayerId: null,
   round: 0,
   setupCompleted: false,
+  dealerRolls: [],
+  dealerPlayerId: null,
   turnPhase: 'reinforce',
   conqueredThisTurn: false,
   cardTradeCount: 0,
@@ -117,6 +122,8 @@ export function applyRoomEvent(state: RoomState, event: RoomEvent): RoomState {
       status: 'playing',
       players: [...state.players, ...buildNeutralPlayer(state.players)],
       turnOrder: event.turnOrder,
+      dealerRolls: event.dealerRolls ?? [],
+      dealerPlayerId: findDealerPlayerId(event.dealerRolls ?? []),
       currentPlayerId: firstPlayerId,
       round: FIRST_ROUND,
       feed: [...state.feed, { eventId: event.id, kind: 'turn', playerId: firstPlayerId, round: FIRST_ROUND }],

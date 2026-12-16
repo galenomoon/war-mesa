@@ -80,7 +80,11 @@ export function shuffle<T>(items: readonly T[], random: () => number) {
   return shuffled
 }
 
-export function dealObjectives(playerIds: readonly string[], random: () => number) {
-  const deck = shuffle(OBJECTIVES, random)
+function isObjectiveDealable(objective: Objective, colorsInGame: readonly PlayerColor[]) {
+  return objective.kind !== 'destroy' || colorsInGame.includes(objective.color)
+}
+
+export function dealObjectives(playerIds: readonly string[], colorsInGame: readonly PlayerColor[], random: () => number) {
+  const deck = shuffle(OBJECTIVES.filter((objective) => isObjectiveDealable(objective, colorsInGame)), random)
   return new Map(playerIds.map((playerId, index) => [playerId, deck[index].id]))
 }
