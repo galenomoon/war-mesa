@@ -23,6 +23,9 @@ const eventIdSchema = z.uuid()
 
 export const playerSubmittedEventSchema = z.discriminatedUnion('type', [
   z.object({ id: eventIdSchema, type: z.literal('turn-ended'), playerId: z.string() }),
+  z.object({ id: eventIdSchema, type: z.literal('setup-completed'), playerId: z.string() }),
+  z.object({ id: eventIdSchema, type: z.literal('attacks-finished'), playerId: z.string() }),
+  z.object({ id: eventIdSchema, type: z.literal('game-won'), playerId: z.string(), objectiveId: z.string() }),
   z.object({ id: eventIdSchema, type: z.literal('player-eliminated'), playerId: z.string(), eliminatedPlayerId: z.string() }),
   z.object({
     id: eventIdSchema,

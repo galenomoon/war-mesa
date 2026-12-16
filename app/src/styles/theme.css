@@ -74,3 +74,40 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-die-shake, .animate-rise-in, .animate-pulse-ring { animation: none; }
 }
+
+@keyframes roll-in-from-left {
+  0% { transform: translateX(-70vw) rotate(-720deg) scale(0.7); opacity: 0; }
+  60% { opacity: 1; }
+  78% { transform: translateX(6%) rotate(18deg) scale(1.05); }
+  90% { transform: translateX(-3%) rotate(-6deg) scale(1); }
+  100% { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; }
+}
+
+@keyframes roll-in-from-right {
+  0% { transform: translateX(70vw) rotate(720deg) scale(0.7); opacity: 0; }
+  60% { opacity: 1; }
+  78% { transform: translateX(-6%) rotate(-18deg) scale(1.05); }
+  90% { transform: translateX(3%) rotate(6deg) scale(1); }
+  100% { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; }
+}
+
+@keyframes duel-hit {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+@keyframes loss-pop {
+  0% { opacity: 0; transform: translateY(30%) scale(0.6); }
+  50% { opacity: 1; transform: translateY(-10%) scale(1.15); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.animate-roll-in-left { animation: roll-in-from-left var(--roll-duration, 1.1s) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.animate-roll-in-right { animation: roll-in-from-right var(--roll-duration, 1.1s) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.animate-duel-hit { animation: duel-hit 0.35s ease-out; }
+.animate-loss-pop { animation: loss-pop 0.4s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-roll-in-left, .animate-roll-in-right, .animate-duel-hit, .animate-loss-pop { animation: none; }
+}

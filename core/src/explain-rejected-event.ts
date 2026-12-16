@@ -3,8 +3,8 @@ import { explainInvalidTerritoryCount, sumContinentTerritories } from './calcula
 import { compareBattleDice } from './compare-battle-dice'
 import { countAttackerDice, countDefenderDice } from './count-battle-dice'
 import { explainInvalidBattle, type BattleOutcome } from './fight-battle'
-import { findPlayerById, type RoomState } from './reduce-room-events'
-import type { RoomEvent } from './room-events'
+import { FIRST_ROUND, findPlayerById, type RoomState } from './reduce-room-events'
+import { isPlayerSubmittedEvent, type PlayerSubmittedEvent, type RoomEvent } from './room-events'
 import { CONTINENTS, MAX_PLAYERS, MIN_PLAYERS, PLAYER_COLOR_NAMES, PLAYER_COLORS } from './war-rules'
 
 export const MAX_PLAYER_NAME_LENGTH = 20
@@ -34,7 +34,7 @@ export function explainInvalidBattleOutcome(outcome: BattleOutcome) {
   return null
 }
 
-function explainRejectedLobbyEvent(state: RoomState, event: Extract<RoomEvent, { type: 'player-joined' | 'game-started' }>) {
+function explainRejectedLobbyEvent(state: RoomState, event: Exclude<RoomEvent, PlayerSubmittedEvent>) {
   if (state.status !== 'lobby') return 'A partida já começou.'
   if (event.type === 'game-started') {
     if (state.players.length < MIN_PLAYERS) return `O WAR precisa de pelo menos ${MIN_PLAYERS} jogadores.`
@@ -52,24 +52,44 @@ function explainRejectedLobbyEvent(state: RoomState, event: Extract<RoomEvent, {
   return null
 }
 
-export function explainRejectedEvent(state: RoomState, event: RoomEvent) {
-  if (event.type === 'player-joined' || event.type === 'game-started') return explainRejectedLobbyEvent(state, event)
-  if (state.status !== 'playing') return 'A partida ainda não começou.'
-  if (event.playerId !== state.currentPlayerId) return `Agora é a vez de ${findPlayerById(state, state.currentPlayerId)!.name}.`
-  if (event.type === 'turn-ended') return null
-  if (event.type === 'reinforcements-announced') {
-    const invalidTerritoryCount = explainInvalidTerritoryCount(event.territoryCount)
-    if (invalidTerritoryCount) return invalidTerritoryCount
-    const knownContinentIds: readonly string[] = CONTINENTS.map((continent) => continent.id)
-    if (!event.continentIds.every((continentId) => knownContinentIds.includes(continentId))) return 'Continente desconhecido.'
-    if (new Set(event.continentIds).size !== event.continentIds.length) return 'Cada continente conta uma vez só.'
-    const continentTerritories = sumContinentTerritories(event.continentIds)
-    if (continentTerritories > event.territoryCount) {
-      return `Os continentes marcados somam ${continentTerritories} territórios, mais do que os ${event.territoryCount} informados.`
-    }
-    if (!event.cardTrade) return null
-    return explainInvalidOwnedCardTerritories(event.cardTrade.ownedCardTerritories)
+function explainRejectedPhase(state: RoomState, event: PlayerSubmittedEvent) {
+  if (event.type === 'reinforcements-announced' && state.turnPhase !== 'reinforce') return 'Você já recebeu os reforços deste turno.'
+  if (event.type === 'turn-ended' && state.turnPhase === 'reinforce') return 'Receba e coloque os reforços antes de passar a vez.'
+  if (event.type !== 'battle-fought' && event.type !== 'attacks-finished') return null
+  if (state.round === FIRST_ROUND) return 'Na 1ª rodada ninguém ataca: todos só distribuem exércitos.'
+  if (state.turnPhase === 'reinforce') return 'Primeiro receba e coloque os reforços, depois ataque.'
+  if (state.turnPhase !== 'attack') return 'Você já encerrou os ataques deste turno.'
+  return null
+}
+
+function explainRejectedReinforcements(event: Extract<RoomEvent, { type: 'reinforcements-announced' }>) {
+  const invalidTerritoryCount = explainInvalidTerritoryCount(event.territoryCount)
+  if (invalidTerritoryCount) return invalidTerritoryCount
+  const knownContinentIds: readonly string[] = CONTINENTS.map((continent) => continent.id)
+  if (!event.continentIds.every((continentId) => knownContinentIds.includes(continentId))) return 'Continente desconhecido.'
+  if (new Set(event.continentIds).size !== event.continentIds.length) return 'Cada continente conta uma vez só.'
+  const continentTerritories = sumContinentTerritories(event.continentIds)
+  if (continentTerritories > event.territoryCount) {
+    return `Os continentes marcados somam ${continentTerritories} territórios, mais do que os ${event.territoryCount} informados.`
   }
+  if (!event.cardTrade) return null
+  return explainInvalidOwnedCardTerritories(event.cardTrade.ownedCardTerritories)
+}
+
+export function explainRejectedEvent(state: RoomState, event: RoomEvent) {
+  if (!isPlayerSubmittedEvent(event)) return explainRejectedLobbyEvent(state, event)
+  if (state.status === 'lobby') return 'A partida ainda não começou.'
+  if (state.status === 'finished') return 'A partida já terminou.'
+  const actor = findPlayerById(state, event.playerId)
+  if (!actor || actor.isNeutral) return 'Esse jogador não está na sala.'
+  if (event.type === 'setup-completed') return state.setupCompleted ? 'A preparação do tabuleiro já foi concluída.' : null
+  if (!state.setupCompleted) return 'Antes, terminem a preparação do tabuleiro.'
+  if (event.type === 'game-won') return actor.eliminatedByPlayerId ? 'Quem foi eliminado não pode mais vencer.' : null
+  if (event.playerId !== state.currentPlayerId) return `Agora é a vez de ${findPlayerById(state, state.currentPlayerId)!.name}.`
+  const rejectedPhase = explainRejectedPhase(state, event)
+  if (rejectedPhase) return rejectedPhase
+  if (event.type === 'reinforcements-announced') return explainRejectedReinforcements(event)
+  if (event.type === 'turn-ended' || event.type === 'attacks-finished') return null
   const targetPlayerId = event.type === 'battle-fought' ? event.defenderPlayerId : event.eliminatedPlayerId
   const target = findPlayerById(state, targetPlayerId)
   if (!target) return 'Esse jogador não está na sala.'

@@ -24,5 +24,8 @@ export async function POST(request: NextRequest, context: RoomRouteContext) {
   const parsed = playerSubmittedEventSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return respondOutdatedApp()
   if (parsed.data.playerId !== player.id) return respondError('Só dá para registrar jogadas em seu próprio nome.', 403)
+  if (parsed.data.type === 'game-won' && parsed.data.objectiveId !== player.objectiveId) {
+    return respondError('A vitória precisa ser pelo seu próprio objetivo.', 403)
+  }
   return respondWithAppendedEvent(room.code, () => parsed.data)
 }

@@ -2,7 +2,9 @@ import {
   calculateConquestProbability,
   countAttackerDice,
   countDefenderDice,
+  explainRejectedEvent,
   fightBattle,
+  findPlayerById,
   type BattleMode,
   type BattleOutcome,
   type RoomState,
@@ -10,42 +12,56 @@ import {
 import { Dices, FastForward } from 'lucide-react'
 import { useState } from 'react'
 import { ActionButton } from '../../../components/action-button'
+import { BattleSequence } from '../../../components/battle-sequence'
 import { NumberStepper } from '../../../components/number-stepper'
 import { ARMY_BACKGROUND_CLASSES } from '../../../constants/army-color-classes'
 import { queueRoomEvent } from '../../../sync/queue-room-event'
 import { formatPercentage } from '../../../utils/format-percentage'
 import { vibrateBriefly } from '../../../utils/vibrate-briefly'
 import { INITIAL_ATTACKER_ARMIES, INITIAL_DEFENDER_ARMIES, MAX_ARMIES_PER_TERRITORY } from '../_constants/battle-limits'
-import { BattleResultCard } from './battle-result-card'
 
 type BattlePanelProps = { roomCode: string; state: RoomState; playerId: string; isMyTurn: boolean }
 
-export function BattlePanel({ roomCode, state, playerId, isMyTurn }: BattlePanelProps) {
+type LastBattle = { id: number; defenderPlayerId: string; outcome: BattleOutcome }
+
+export function BattlePanel({ roomCode, state, playerId }: BattlePanelProps) {
   const opponents = state.players.filter((player) => player.id !== playerId && !player.eliminatedByPlayerId)
   const [defenderPlayerId, setDefenderPlayerId] = useState<string | null>(null)
   const [attackerArmies, setAttackerArmies] = useState(INITIAL_ATTACKER_ARMIES)
   const [defenderArmies, setDefenderArmies] = useState(INITIAL_DEFENDER_ARMIES)
-  const [lastOutcome, setLastOutcome] = useState<BattleOutcome | null>(null)
+  const [lastBattle, setLastBattle] = useState<LastBattle | null>(null)
+  const [animating, setAnimating] = useState(false)
   const selectedDefender = opponents.find((player) => player.id === defenderPlayerId) ?? null
-  const canAttack = isMyTurn && Boolean(selectedDefender) && attackerArmies >= 2
+  const phaseRejection = explainRejectedEvent(state, { id: 'probe', type: 'attacks-finished', playerId })
+  const canAttack = !phaseRejection && Boolean(selectedDefender) && attackerArmies >= 2 && !animating
 
   async function handleBattle(mode: BattleMode) {
     if (!selectedDefender) return
     const outcome = fightBattle(attackerArmies, defenderArmies, mode, Math.random)
-    setLastOutcome(outcome)
+    setLastBattle({ id: Date.now(), defenderPlayerId: selectedDefender.id, outcome })
+    setAnimating(true)
+    vibrateBriefly(10)
+    await queueRoomEvent(roomCode, { type: 'battle-fought', playerId, defenderPlayerId: selectedDefender.id, outcome })
+  }
+
+  function handleAnimationFinished() {
+    setAnimating(false)
+    if (!lastBattle) return
+    const { outcome } = lastBattle
+    vibrateBriefly(outcome.conquered ? [30, 60, 30] : 20)
     setAttackerArmies(outcome.conquered ? INITIAL_ATTACKER_ARMIES : outcome.attackerArmiesAfter)
     setDefenderArmies(outcome.conquered ? INITIAL_DEFENDER_ARMIES : outcome.defenderArmiesAfter)
-    vibrateBriefly(outcome.conquered ? [30, 60, 30] : 20)
-    await queueRoomEvent(roomCode, { type: 'battle-fought', playerId, defenderPlayerId: selectedDefender.id, outcome })
   }
 
   function handleSelectDefender(nextDefenderId: string) {
     setDefenderPlayerId(nextDefenderId)
-    setLastOutcome(null)
+    setLastBattle(null)
   }
 
   return (
     <section className="flex flex-col gap-5">
+      {phaseRejection && <p className="rounded-xl bg-panel px-4 py-3 text-sm text-ink-muted">{phaseRejection}</p>}
+
       <div className="flex flex-col gap-2">
         <span className="text-xs font-medium tracking-wide text-ink-muted uppercase">Atacar quem?</span>
         <div className="flex flex-wrap gap-2">
@@ -75,8 +91,6 @@ export function BattlePanel({ roomCode, state, playerId, isMyTurn }: BattlePanel
         {attackerArmies >= 2 && <strong className="text-brass">{formatPercentage(calculateConquestProbability(attackerArmies, defenderArmies))}</strong>}
       </p>
 
-      {!isMyTurn && <p className="text-sm text-ink-faint">Você ataca quando for a sua vez.</p>}
-
       <div className="grid grid-cols-2 gap-3">
         <ActionButton disabled={!canAttack} onClick={() => handleBattle('single-roll')}>
           <Dices size={20} /> Rolar
@@ -86,7 +100,18 @@ export function BattlePanel({ roomCode, state, playerId, isMyTurn }: BattlePanel
         </ActionButton>
       </div>
 
-      {lastOutcome && <BattleResultCard outcome={lastOutcome} />}
+      {lastBattle && (
+        <div className="overflow-hidden rounded-2xl bg-panel px-3 py-5">
+          <BattleSequence
+            key={lastBattle.id}
+            outcome={lastBattle.outcome}
+            attacker={findPlayerById(state, playerId)!}
+            defender={findPlayerById(state, lastBattle.defenderPlayerId)!}
+            size="phone"
+            onFinished={handleAnimationFinished}
+          />
+        </div>
+      )}
     </section>
   )
 }

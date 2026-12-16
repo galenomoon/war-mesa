@@ -74,6 +74,17 @@ describe.skipIf(!hasDatabase)('fluxo de uma sala', () => {
 
     const current = players.find((player) => player.playerId === turnOrder[0])!
     const waiting = players.find((player) => player.playerId === turnOrder[1])!
+    const post = (body: object, token: string) =>
+      submitEvent(buildRequest(`/api/rooms/${code}/events`, { method: 'POST', body, token }), withCode(code))
+    expect((await post({ id: randomUUID(), type: 'setup-completed', playerId: waiting.playerId }, waiting.playerToken)).status).toBe(201)
+    const reinforce = (player: { playerId: string; playerToken: string }) =>
+      post({ id: randomUUID(), type: 'reinforcements-announced', playerId: player.playerId, territoryCount: 14, continentIds: [], cardTrade: null }, player.playerToken)
+    for (const playerId of turnOrder) {
+      const player = players.find((candidate) => candidate.playerId === playerId)!
+      expect((await reinforce(player)).status).toBe(201)
+      expect((await post({ id: randomUUID(), type: 'turn-ended', playerId }, player.playerToken)).status).toBe(201)
+    }
+    expect((await reinforce(current)).status).toBe(201)
     const battle: RoomEvent = {
       id: randomUUID(),
       type: 'battle-fought',
@@ -102,15 +113,15 @@ describe.skipIf(!hasDatabase)('fluxo de uma sala', () => {
     expect(outOfTurn.status).toBe(409)
 
     const allEvents = await (await listEvents(buildRequest(`/api/rooms/${code}/events?after=0`), withCode(code))).json()
-    expect(allEvents.events.map((entry: { event: RoomEvent }) => entry.event.type)).toEqual([
-      'player-joined',
-      'player-joined',
-      'player-joined',
-      'game-started',
-      'battle-fought',
-    ])
+    expect(allEvents.events.map((entry: { event: RoomEvent }) => entry.event.type).slice(-2)).toEqual(['reinforcements-announced', 'battle-fought'])
+
+    const wrongObjective = objectiveIds.find((objectiveId) => objectiveId !== objectiveIds[0])
+    const falseVictory = await post({ id: randomUUID(), type: 'game-won', playerId: players[0].playerId, objectiveId: wrongObjective }, players[0].playerToken)
+    expect(falseVictory.status).toBe(403)
+    const victory = await post({ id: randomUUID(), type: 'game-won', playerId: players[0].playerId, objectiveId: objectiveIds[0] }, players[0].playerToken)
+    expect(victory.status).toBe(201)
     const lastSequence = allEvents.events.at(-1).sequence
     const afterLast = await (await listEvents(buildRequest(`/api/rooms/${code}/events?after=${lastSequence}`), withCode(code))).json()
-    expect(afterLast.events).toEqual([])
+    expect(afterLast.events.map((entry: { event: RoomEvent }) => entry.event.type)).toEqual(['game-won'])
   })
 })

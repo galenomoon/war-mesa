@@ -12,12 +12,11 @@ type ReinforcementPanelProps = { roomCode: string; state: RoomState; playerId: s
 
 const INITIAL_TERRITORY_COUNT = 10
 
-export function ReinforcementPanel({ roomCode, state, playerId, isMyTurn }: ReinforcementPanelProps) {
+export function ReinforcementPanel({ roomCode, state, playerId }: ReinforcementPanelProps) {
   const [territoryCount, setTerritoryCount] = useState(INITIAL_TERRITORY_COUNT)
   const [continentIds, setContinentIds] = useState<ContinentId[]>([])
   const [tradingCards, setTradingCards] = useState(false)
   const [ownedCardTerritories, setOwnedCardTerritories] = useState(0)
-  const [announced, setAnnounced] = useState(false)
   const event = {
     id: 'preview',
     type: 'reinforcements-announced' as const,
@@ -29,7 +28,6 @@ export function ReinforcementPanel({ roomCode, state, playerId, isMyTurn }: Rein
   const { rejectedReason, breakdown } = previewReinforcements(state, event)
 
   function handleToggleContinent(continentId: ContinentId) {
-    setAnnounced(false)
     setContinentIds((current) => (current.includes(continentId) ? current.filter((id) => id !== continentId) : [...current, continentId]))
   }
 
@@ -37,7 +35,6 @@ export function ReinforcementPanel({ roomCode, state, playerId, isMyTurn }: Rein
     const { id: _previewId, ...body } = event
     await queueRoomEvent(roomCode, body)
     vibrateBriefly()
-    setAnnounced(true)
     setTradingCards(false)
     setOwnedCardTerritories(0)
   }
@@ -50,8 +47,7 @@ export function ReinforcementPanel({ roomCode, state, playerId, isMyTurn }: Rein
         min={1}
         max={TOTAL_TERRITORIES}
         onChange={(value) => {
-          setAnnounced(false)
-          setTerritoryCount(value)
+                setTerritoryCount(value)
         }}
       />
 
@@ -86,8 +82,7 @@ export function ReinforcementPanel({ roomCode, state, playerId, isMyTurn }: Rein
             type="checkbox"
             checked={tradingCards}
             onChange={(changeEvent) => {
-              setAnnounced(false)
-              setTradingCards(changeEvent.target.checked)
+                        setTradingCards(changeEvent.target.checked)
             }}
             className="size-6 accent-brass"
           />
@@ -115,8 +110,8 @@ export function ReinforcementPanel({ roomCode, state, playerId, isMyTurn }: Rein
         <span className="font-display text-6xl leading-none font-bold text-brass tabular-nums">{breakdown?.totalArmies ?? '–'}</span>
       </div>
 
-      <ActionButton disabled={!isMyTurn || !breakdown || announced} onClick={handleAnnounce}>
-        <Megaphone size={20} /> {announced ? 'Mostrado na TV' : 'Mostrar na TV'}
+      <ActionButton disabled={!breakdown} onClick={handleAnnounce}>
+        <Megaphone size={20} /> Mostrar na TV
       </ActionButton>
     </section>
   )
