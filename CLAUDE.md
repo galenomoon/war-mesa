@@ -12,7 +12,10 @@ api/    Next.js só como backend (route handlers + Prisma + Postgres); serve o b
 
 ## Arquitetura
 
-- **Sala = log de eventos.** O estado é sempre `reduceRoomEvents(eventos)` do `core`. Tipos: `player-joined`, `game-started` (só o servidor cria), `battle-fought`, `reinforcements-announced`, `turn-ended`, `player-eliminated`.
+- **Sala = log de eventos.** O estado é sempre `reduceRoomEvents(eventos)` do `core`. Tipos: `player-joined`, `game-started` (só o servidor cria), `setup-completed`, `reinforcements-announced`, `battle-fought`, `attacks-finished`, `turn-ended`, `player-eliminated`, `game-won`.
+- **Turno guiado e só para a frente:** `turnPhase` = `reinforce` → `attack` → `regroup` (na 1ª rodada `reinforce` → `finish`, sem ataques). O `core` recusa qualquer evento fora da fase. Com 2 jogadores entra um exército **Neutro** (primeira cor livre, nunca joga).
+- **UX:** o celular mostra só a etapa atual (sem abas) com um botão grande para avançar; a TV tem a faixa fixa jogador + etapas e uma frase curta. Texto mínimo: `describeGuide` devolve título + 1 dica curta.
+- **Dados animados:** `BattleSequence`/`DiceDuelAnimation` (mesmo componente na TV e no celular); "até o fim" anima no máximo as 3 últimas rolagens.
 - **Offline first:** a jogada é calculada no aparelho, entra em `pendingEvents` (Dexie) e aparece na hora. `syncRoom` envia a fila e puxa `GET /api/rooms/:code/events?after=N` (TV a cada 1s, celular a cada 1,5s). Recusa do servidor (4xx) desfaz a jogada e mostra o motivo.
 - **O servidor é a autoridade:** `explainRejectedEvent` (core) valida tudo (vez, alvo, dados coerentes com as perdas) dentro de uma transação com `SELECT … FOR UPDATE` na sala. Eventos são idempotentes pelo `id` (uuid do cliente).
 - **Objetivos secretos:** sorteados no `POST /start`, gravados em `RoomPlayer.objectiveId`, e só voltam para o dono do token (`GET /objective`). Nunca entram no log público.
@@ -28,6 +31,12 @@ npm run lint
 ```
 
 Banco local: `createdb war_mesa war_mesa_test`, `api/.env` com `DATABASE_URL`, `npx prisma migrate dev` em `api/`.
+
+## Distribuição
+
+- Web/PWA: https://war-mesa.vercel.app (Vercel, root `api`, install `cd .. && npm ci --include=dev`; banco Neon `war-mesa`, sa-east-1). Push na `main` publica.
+- CI (`.github/workflows/ci.yml`, repo **público** para Actions grátis): testes → APK (Capacitor, chave fixa em `~/.war-mesa/`, secrets `ANDROID_*`) com smoke test no emulador → `galenomoon/war-mesa-releases`; `.dmg` (Tauri) no runner próprio do Mac (`~/actions-runner/war-mesa`, label `war-mesa-mac`) → `galenomoon/war-mesa-mac-releases`.
+- Cascas nativas usam `VITE_API_BASE_URL` (= variável `API_ORIGIN`); o QR da TV aponta para essa origem.
 
 ## Regras
 
