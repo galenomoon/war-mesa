@@ -1,9 +1,11 @@
 import { calculateNextCardTradeArmies, normalizeRoomCode } from '@war-mesa/core'
 import { useParams } from 'react-router'
+import { FullscreenButton } from '../../components/fullscreen-button'
 import { SyncStatusDot } from '../../components/sync-status-dot'
 import { TV_SYNC_INTERVAL_MS } from '../../constants/sync-intervals'
 import { useRoomState } from '../../hooks/use-room-state'
 import { useRoomSync } from '../../hooks/use-room-sync'
+import { useScreenWakeLock } from '../../hooks/use-screen-wake-lock'
 import { TvFeedColumn } from './_components/tv-feed-column'
 import { TvLobby } from './_components/tv-lobby'
 import { TvPlayersColumn } from './_components/tv-players-column'
@@ -11,12 +13,20 @@ import { TvStage } from './_components/tv-stage'
 import { TvTurnStrip } from './_components/tv-turn-strip'
 
 export function TvPage() {
+  useScreenWakeLock()
   const roomCode = normalizeRoomCode(useParams().roomCode ?? '')
   const syncStatus = useRoomSync(roomCode, TV_SYNC_INTERVAL_MS)
   const snapshot = useRoomState(roomCode)
   if (!snapshot) return null
   const { state } = snapshot
-  if (state.status === 'lobby') return <TvLobby roomCode={roomCode} state={state} />
+  if (state.status === 'lobby') {
+    return (
+      <>
+        <TvLobby roomCode={roomCode} state={state} />
+        <FullscreenButton />
+      </>
+    )
+  }
 
   return (
     <div className="grid h-dvh grid-cols-[14vw_1fr_18vw] grid-rows-[1fr_auto] gap-[2vw] overflow-hidden p-[2vw]">
@@ -43,6 +53,7 @@ export function TvPage() {
           <span className="font-display tracking-[0.2em] text-ink-faint">SALA {roomCode}</span>
         </span>
       </footer>
+      <FullscreenButton />
     </div>
   )
 }
