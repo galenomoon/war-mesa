@@ -117,8 +117,9 @@ describe('validação no lobby', () => {
     expect(explainRejectedEvent(playingState, { ...joinAna, color: 'black' })).toBe('A partida já começou.')
   })
 
-  it('exige 3 jogadores e uma ordem com todos eles', () => {
-    expect(explainRejectedEvent(reduceRoomEvents([joinAna, joinBia]), start)).toMatch(/pelo menos 3/)
+  it('exige 2 jogadores e uma ordem com todos eles', () => {
+    expect(explainRejectedEvent(reduceRoomEvents([joinAna]), { ...start, turnOrder: ['ana'] })).toMatch(/pelo menos 2/)
+    expect(explainRejectedEvent(reduceRoomEvents([joinAna, joinBia]), { ...start, turnOrder: ['bia', 'ana'] })).toBeNull()
     expect(explainRejectedEvent(lobby, { ...start, turnOrder: ['ana', 'ana', 'caio'] })).toMatch(/exatamente uma vez/)
     expect(explainRejectedEvent(lobby, start)).toBeNull()
   })

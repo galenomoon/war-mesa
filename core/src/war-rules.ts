@@ -11,7 +11,7 @@ export const PLAYER_COLOR_NAMES: Record<PlayerColor, string> = {
   green: 'Verde',
 }
 
-export const MIN_PLAYERS = 3
+export const MIN_PLAYERS = 2
 export const MAX_PLAYERS = 6
 export const MAX_DICE_PER_SIDE = 3
 export const MIN_REINFORCEMENT = 3
